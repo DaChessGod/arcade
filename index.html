@@ -18,7 +18,7 @@ a{color:inherit}
   <div style="max-width:1040px;margin:0 auto;padding:40px 16px 8px">
     <p style="margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">Everything I've built, one tap away</p>
     <h1 style="margin:0;font-size:clamp(30px,6vw,46px);font-family:Georgia,'Times New Roman',serif;font-weight:700">Devon's Arcade</h1>
-    <p style="margin:10px 0 0;color:var(--muted);max-width:620px">Games and tools I've built, all live on the web.</p>
+    <p style="margin:10px 0 0;color:var(--muted);max-width:620px">Games and tools I've built, all live on the web. <a href="about.html" style="color:var(--accent);font-weight:600">About these projects</a></p>
   </div>
 </header>
 
@@ -33,6 +33,7 @@ a{color:inherit}
 .card p{margin:0;color:var(--muted);font-size:14.5px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 .btn{text-decoration:none;font-weight:600;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.meta:empty{display:none}.badge{padding:3px 9px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600}.upd{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
 .sk{stroke:var(--logo);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ac{stroke:var(--logo2);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -41,7 +42,7 @@ a{color:inherit}
 </style>
 <section class="grid">
 
-  <article class="card">
+  <article class="card" data-repo="Death-strain" data-save="ds">
     <div class="top">
       <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
         <path class="sk" d="M6 44H46M6 44V8"/>
@@ -51,12 +52,13 @@ a{color:inherit}
       <div><h2>Death Strain</h2><span class="tag">game</span></div>
     </div>
     <p>Run a South African life insurer: price policies, sell them and watch your policyholders live and die.</p>
+    <div class="meta"><span class="badge" hidden></span><span class="upd" hidden></span></div>
     <div class="links">
       <a class="btn main" href="https://dachessgod.github.io/Death-strain/" target="_blank" rel="noopener">Play</a>
           </div>
   </article>
 
-  <article class="card">
+  <article class="card" data-repo="back-office" data-save="bo">
     <div class="top">
       <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
         <rect class="sk" x="9" y="6" width="34" height="40" rx="4"/>
@@ -67,12 +69,13 @@ a{color:inherit}
       <div><h2>Back Office</h2><span class="tag">numpy and pandas game</span></div>
     </div>
     <p>Automate an insurer's daily admin with Python. Faster scripts earn faster, so numpy pays for itself.</p>
+    <div class="meta"><span class="badge" hidden></span><span class="upd" hidden></span></div>
     <div class="links">
       <a class="btn main" href="https://dachessgod.github.io/back-office/" target="_blank" rel="noopener">Play</a>
     </div>
   </article>
 
-  <article class="card">
+  <article class="card" data-repo="typeset-and-co" data-save="tc">
     <div class="top">
       <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
         <rect class="sk" x="7" y="10" width="38" height="30" rx="6"/>
@@ -82,12 +85,13 @@ a{color:inherit}
       <div><h2>Typeset &amp; Co.</h2><span class="tag">LaTeX idle game</span></div>
     </div>
     <p>An idle game where you learn LaTeX by finishing typesetting jobs, from powers and subscripts up.</p>
+    <div class="meta"><span class="badge" hidden></span><span class="upd" hidden></span></div>
     <div class="links">
       <a class="btn main" href="https://dachessgod.github.io/typeset-and-co/" target="_blank" rel="noopener">Play</a>
     </div>
   </article>
 
-  <article class="card">
+  <article class="card" data-repo="financial-mathematics" data-save="">
     <div class="top">
       <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
         <path class="sk" d="M6 44H46"/>
@@ -97,12 +101,13 @@ a{color:inherit}
       <div><h2>Financial Maths App</h2><span class="tag">Streamlit</span></div>
     </div>
     <p>Your financial mathematics calculator. It can take a minute to wake up if nobody has opened it lately.</p>
+    <div class="meta"><span class="badge" hidden></span><span class="upd" hidden></span></div>
     <div class="links">
       <a class="btn main" href="https://financial-mathematics-vyyrepbwvqcj3bpys2hfbt.streamlit.app" target="_blank" rel="noopener">Open</a>
     </div>
   </article>
 
-  <article class="card">
+  <article class="card" data-repo="" data-save="">
     <div class="top">
       <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
         <path class="sk" d="M8 24V9h15l21 21-15 15z"/>
@@ -112,6 +117,7 @@ a{color:inherit}
       <div><h2>Steam Sale Predictor</h2><span class="tag">Render</span></div>
     </div>
     <p>Guesses when a Steam game will next go on sale, from its price history. It can take a minute to wake up.</p>
+    <div class="meta"><span class="badge" hidden></span><span class="upd" hidden></span></div>
     <div class="links">
       <a class="btn main" href="https://steam-sale-predictor.onrender.com" target="_blank" rel="noopener">Open</a>
     </div>
@@ -122,5 +128,21 @@ a{color:inherit}
 <footer>
   <p style="max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px">Last updated 15 December 2026. Ask Claude to add anything new you build.</p>
 </footer>
+<script>
+(function(){
+  function read(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+  var badges={
+    bo:function(){var s=read("backoffice.v2");if(!s)return null;var n=Object.keys(s.staffed||{}).filter(function(k){return s.staffed[k]}).length;return s.won?"Finished":"Day "+(s.day||0)+" \u00b7 "+n+(n===1?" desk":" desks")+" running"},
+    tc:function(){var s=read("typeset-co-save-v1");if(!s)return null;var j=(s.done||[]).reduce(function(a,b){return a+b},0);return "Skill level "+((s.tier||0)+1)+" \u00b7 "+j+" jobs done"},
+    ds:function(){var s=read("deathstrain.autosave.v1");if(!s||!s.history)return null;var c=s.config||{},spy=c.steps_per_year,h=s.history.length;if(spy){var y=Math.floor(h/spy);return y+(y===1?" year":" years")+" played"}return h+(h===1?" turn":" turns")+" played"}
+  };
+  document.querySelectorAll(".card").forEach(function(c){
+    var b=c.querySelector(".badge"),f=badges[c.dataset.save];
+    if(f){try{var t=f();if(t){b.textContent=t;b.hidden=false}else{b.textContent="Not started";b.hidden=false;b.style.background="var(--chip)";b.style.color="var(--muted)"}}catch(e){}}
+    var u=c.querySelector(".upd"),r=c.dataset.repo;
+    if(r){fetch("https://api.github.com/repos/DaChessGod/"+r).then(function(x){return x.ok?x.json():null}).then(function(d){if(!d||!d.pushed_at)return;var dt=new Date(d.pushed_at);u.textContent="Updated "+dt.toLocaleDateString("en-ZA",{day:"numeric",month:"short",year:"numeric"});u.hidden=false}).catch(function(){})}
+  });
+})();
+</script>
 </body>
 </html>

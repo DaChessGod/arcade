@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About these projects</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d1b18;--muted:#6b655c;--line:#e2dccf;--accent:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15140f;--card:#1e1c17;--ink:#f1ece2;--muted:#a69f92;--line:#2f2c25;--accent:#fb923c}}
+:root[data-theme="dark"]{--bg:#15140f;--card:#1e1c17;--ink:#f1ece2;--muted:#a69f92;--line:#2f2c25;--accent:#fb923c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div style="max-width:760px;margin:0 auto;padding:40px 16px 8px">
+    <p style="margin:0 0 6px"><a href="index.html" style="font-weight:600;text-decoration:none">&larr; Back to the arcade</a></p>
+    <h1 style="margin:0;font-size:clamp(28px,5.5vw,40px);font-family:Georgia,'Times New Roman',serif">About these projects</h1>
+    <p style="margin:10px 0 0;color:var(--muted)">I'm Devon, an actuarial science student at the University of Pretoria starting honours in 2027. These are the things I've built, mostly over the 2026/27 holiday, while learning Python and web tools alongside my actuarial work.</p>
+  </div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:14px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.p h2{margin:0 0 4px;font-size:20px}
+.p .k{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.p p{margin:0 0 8px}
+.p .t{font-weight:600}
+</style>
+<main>
+  <section class="p">
+    <h2>Death Strain</h2>
+    <p class="k">Python, numpy, Pyodide · work in progress</p>
+    <p>A sandbox where you run a South African life insurer through the actuarial control cycle. You price level term cover with the equivalence principle, sell through different channels against rival companies, and work out each simulated person's hidden mortality from actual-versus-expected and credibility analysis.</p>
+    <p><span class="t">What it's teaching me:</span> turning life contingencies into a working simulation engine in Python and numpy, testing it with pytest, and running the same engine in the browser so anyone can play it.</p>
+  </section>
+  <section class="p">
+    <h2>Back Office</h2>
+    <p class="k">Python, numpy, pandas</p>
+    <p>A game where you automate an insurer's daily admin with Python scripts: billing, new business, claims, valuation and more. Each day brings a fresh inbox, and faster scripts earn more, so switching from loops to numpy and pandas pays off.</p>
+    <p><span class="t">What it's teaching me:</span> the data-handling Python I need for actuarial work, from vectorised numpy to cleaning and grouping messy tables in pandas.</p>
+  </section>
+  <section class="p">
+    <h2>Typeset &amp; Co.</h2>
+    <p class="k">LaTeX, KaTeX</p>
+    <p>An idle game where clients send broken or plain-text documents and you fix them by writing the LaTeX yourself. Skills unlock from simple escaping through maths, aligned equations and actuarial notation to tables, cross-references and BibTeX.</p>
+    <p><span class="t">What it's teaching me:</span> enough LaTeX to write my honours research report properly.</p>
+  </section>
+  <section class="p">
+    <h2>Financial Maths App</h2>
+    <p class="k">Python, Streamlit</p>
+    <p>An interactive financial mathematics calculator. I wrote a large part of the maths myself and built the interface with help from Claude Code.</p>
+    <p><span class="t">What it taught me:</span> taking calculations from my degree and turning them into a tool other people can use, then putting it online.</p>
+  </section>
+  <section class="p">
+    <h2>Steam Sale Predictor</h2>
+    <p class="k">Python, web API, hosted on Render</p>
+    <p>A small website that forecasts when a Steam game will next go on sale, using its price history from IsThereAnyDeal.</p>
+    <p><span class="t">What it taught me:</span> pulling real data from an online API, keeping an API key out of public code, and deploying a Python web app.</p>
+  </section>
+</main>
+<footer>
+  <p style="max-width:760px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px">Built with help from Claude. Last updated 15 December 2026.</p>
+</footer>
+</body>
+</html>
