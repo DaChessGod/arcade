@@ -33,28 +33,33 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-dire
 <main>
   <section class="p">
     <h2>Death Strain</h2>
-    <p class="k">Python, numpy, Pyodide · work in progress</p>
-    <p>A sandbox where you run a South African life insurer through the actuarial control cycle. You price level term cover with the equivalence principle, sell through different channels against rival companies, and work out each simulated person's hidden mortality from actual-versus-expected and credibility analysis.</p>
+    <p class="k">Life insurer simulator</p>
+    <p>You run a South African life insurer. You price level term cover, choose how to sell it, and compete with rival insurers for the same customers.</p>
+    <p>Every simulated person has a hidden mortality rate that you never see directly. You estimate it the way an actuary would, by comparing actual deaths with expected deaths and deciding how much weight your own data deserves. Price too low and the claims sink you; price too high and the rivals take your customers.</p>
   </section>
   <section class="p">
     <h2>Back Office</h2>
-    <p class="k">Python, numpy, pandas</p>
-    <p>A game where you automate an insurer's daily admin with Python scripts: billing, new business, claims, valuation and more. Each day brings a fresh inbox, and faster scripts earn more, so switching from loops to numpy and pandas pays off.</p>
+    <p class="k">Python practice game</p>
+    <p>You automate an insurer's daily admin by writing Python scripts for each desk: billing, new business, claims, valuation and more. Every day brings a fresh inbox with new numbers, so a script has to actually work rather than just match an answer.</p>
+    <p>Each step of a script costs time, and a slow script falls behind as the business grows. Rewriting loops with numpy and pandas makes the office run faster and earn more.</p>
   </section>
   <section class="p">
     <h2>Typeset &amp; Co.</h2>
-    <p class="k">LaTeX, KaTeX</p>
-    <p>An idle game where clients send broken or plain-text documents and you fix them by writing the LaTeX yourself. Skills unlock from simple escaping through maths, aligned equations and actuarial notation to tables, cross-references and BibTeX.</p>
+    <p class="k">LaTeX idle game</p>
+    <p>Clients send broken or plain-text documents, and you fix them by typing the LaTeX. A live preview shows your version next to the target, and the checker compares what prints rather than the exact keystrokes, so any correct way of writing it counts.</p>
+    <p>Finished jobs earn money for hiring helpers who keep earning while you're away. New skills, from maths and aligned equations to actuarial notation, tables and references, open once you've practised the ones before.</p>
   </section>
   <section class="p">
-    <h2>Financial Maths App</h2>
-    <p class="k">Python, Streamlit</p>
-    <p>An interactive financial mathematics calculator that works through the calculations from a financial maths course.</p>
+    <h2>Bond Calculator</h2>
+    <p class="k">South African home loans</p>
+    <p>Enter a home loan and it shows the monthly instalment, the full repayment schedule, and how much sooner extra payments pay it off and how much interest they save.</p>
+    <p>Comparison pages show what changes with a different loan amount, interest rate, term or payment frequency.</p>
   </section>
   <section class="p">
     <h2>Steam Sale Predictor</h2>
-    <p class="k">Python, web API, hosted on Render</p>
-    <p>A small website that forecasts when a Steam game will next go on sale, using its price history from IsThereAnyDeal.</p>
+    <p class="k">Sale forecaster</p>
+    <p>Give it a Steam game and it reads the game's price history, then tells you when its next sale will most likely start (with an 80% date window), how deep the discount will probably be, and whether to buy now or wait.</p>
+    <p>It treats the next sale as coming from one of two sources. One is Steam's big seasonal sales, where it estimates the chance this game joins from its own record, with recent years counting more. The other is ordinary discounts: Steam blocks a new discount for 30 days after one ends, and after that the predictor fits the game's past gaps between sales to estimate the daily chance of a new one. Combining the two gives the chance of the first sale landing on each day of the coming year. It also checks how well the forecast would have done on the game's past sales.</p>
   </section>
 </main>
 <footer>
