@@ -133,7 +133,7 @@ a{color:inherit}
   function read(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
   var badges={
     bo:function(){var s=read("backoffice.v2");if(!s)return null;var n=Object.keys(s.staffed||{}).filter(function(k){return s.staffed[k]}).length;return s.won?"Finished":"Day "+(s.day||0)+" \u00b7 "+n+(n===1?" desk":" desks")+" running"},
-    tc:function(){var s=read("typeset-co-save-v1");if(!s)return null;var j=(s.done||[]).reduce(function(a,b){return a+b},0);return "Skill level "+((s.tier||0)+1)+" \u00b7 "+j+" jobs done"},
+    tc:function(){var s=read("typeset-co-save-v1");if(!s)return null;var j=(s.done||[]).reduce(function(a,b){return a+b},0);return "Skill level "+((s.tier||0)+1)+" \u00b7 "+j+(j===1?" job done":" jobs done")},
     ds:function(){var s=read("deathstrain.autosave.v1");if(!s||!s.history)return null;var c=s.config||{},spy=c.steps_per_year,h=s.history.length;if(spy){var y=Math.floor(h/spy);return y+(y===1?" year":" years")+" played"}return h+(h===1?" turn":" turns")+" played"}
   };
   document.querySelectorAll(".card").forEach(function(c){
