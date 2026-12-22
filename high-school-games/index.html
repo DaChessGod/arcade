@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High School Games</title>
+<style>
+:root{--bg:#eef3fb;--card:#ffffff;--ink:#0f1b2d;--muted:#5a6b85;--line:#d6e1f2;--accent:#2563eb;--chip:#e3ecfa;--logo:#0f1b2d;--logo2:#2563eb;--logobg:#e8f0fc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#121c2e;--ink:#e6eefb;--muted:#93a4c0;--line:#22314a;--accent:#60a5fa;--chip:#1b2a44;--logo:#e6eefb;--logo2:#60a5fa;--logobg:#17243b}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#121c2e;--ink:#e6eefb;--muted:#93a4c0;--line:#22314a;--accent:#60a5fa;--chip:#1b2a44;--logo:#e6eefb;--logo2:#60a5fa;--logobg:#17243b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div style="max-width:1040px;margin:0 auto;padding:40px 16px 8px">
+    <p style="margin:0 0 6px"><a href="../" style="color:var(--accent);font-weight:600;text-decoration:none">&larr; Back to the arcade</a></p>
+    <h1 style="margin:0;font-size:clamp(30px,6vw,46px);font-family:Georgia,'Times New Roman',serif;font-weight:700">High School Games</h1>
+    <p style="margin:10px 0 0;color:var(--muted);max-width:620px">Made in Delphi at school, left exactly as they were.</p>
+  </div>
+</header>
+
+<style>
+.grid{max-width:1040px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:14px;align-items:center}
+.logo{width:72px;height:72px;flex:none;border-radius:16px;background:var(--logobg);display:grid;place-items:center}
+.logo svg{width:52px;height:52px}
+.card h2{margin:0;font-size:19px}
+.tag{display:inline-block;margin-top:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.btn{text-decoration:none;font-weight:600;font-size:14px;padding:9px 14px;border-radius:10px;border:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}.meta:empty{display:none}.badge{padding:3px 9px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600}.upd{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.sk{stroke:var(--logo);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ac{stroke:var(--logo2);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fi{fill:var(--logo)}
+.fa{fill:var(--logo2)}
+</style>
+<section class="grid">
+
+  <article class="card">
+    <div class="top">
+      <div class="logo"><svg viewBox="0 0 52 52" aria-hidden="true">
+        <path class="sk" d="M7 8H45M7 44H45M7 8v10M45 34v10"/>
+        <path class="ac" d="M26 15c7 0 11 11 11 16a11 9 0 0 1-22 0c0-5 4-16 11-16z"/>
+        <circle class="fi" cx="23" cy="27" r="2.4"/><circle class="fi" cx="30" cy="33" r="2"/>
+      </svg></div>
+      <div><h2>Jansen Pacman</h2><span class="tag">Grade 11, 2022</span></div>
+    </div>
+    <p>Built for the school open day. This is the original .exe running in an emulator. Desktop only, and it takes a while to start.</p>
+    <div class="links">
+      <a class="btn main" href="jansen-pacman/">Play</a>
+    </div>
+  </article>
+
+</section>
+</body>
+</html>
