@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Space Invaders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#3a6ea5;font:14px system-ui,sans-serif;color:#fff;text-align:center}
+#fit{margin:8px auto;position:relative}
+#win{width:509px;height:548px;overflow:hidden;position:relative;transform-origin:0 0}
+#canvas{position:absolute;left:-494px;top:-185px;outline:none}
+#load{position:absolute;inset:0;background:#3a6ea5;display:flex;align-items:center;justify-content:center;font-size:18px;white-space:pre-line}
+p{margin:4px}a{color:#fff}
+</style></head><body>
+<div id="fit"><div id="win"><canvas id="canvas" width="1024" height="900" tabindex="0" oncontextmenu="event.preventDefault()"></canvas><div id="load">Loading...</div></div></div>
+<p>The original Delphi .exe, running in an emulator. Desktop with a keyboard only. Click Play, pick a difficulty, move with A and D. Refresh to start over.</p>
+<p><a href="SOURCES-wine.md">Wine sources</a> · <a href="THIRD-PARTY-NOTICES.md">Boxedwine notices</a></p>
+<script>
+const GAME=["1.png", "2.png", "3.png", "4.png", "5.png", "Health.png", "Invader1.jpg", "Invader2.jpg", "Invader3.jpg", "Lazer.jpg", "Lazer.png", "SpaceInvaders_p.exe", "alienlazer.png"], PARTS=5;
+const $=i=>document.getElementById(i), canvas=$('canvas');
+function fit(){const s=Math.min(1,(innerWidth-16)/509,(innerHeight-70)/548);$('win').style.transform='scale('+s+')';$('fit').style.width=509*s+'px';$('fit').style.height=548*s+'px';}
+addEventListener('resize',fit);fit();
+let got=0;
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return new Uint8Array(await r.arrayBuffer());}
+(async()=>{
+  const say=t=>$('load').textContent=t;
+  const parts=await Promise.all(Array.from({length:PARTS},async(_,i)=>{const p=await get('wine.zip.part'+i);say('Downloading Windows... '+(++got)+' of '+PARTS);return p;}));
+  const wine=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let o=0;for(const p of parts){wine.set(p,o);o+=p.length;}
+  const files=await Promise.all(GAME.map(async n=>[n,await get('game/'+n)]));
+  const fonts=await Promise.all(['Regular','Bold'].map(async v=>[v,await get('fonts/LiberationSansNarrow-'+v+'.ttf')]));
+  say('Starting the game... this takes about half a minute');
+  let shown=false;
+  window.Module={canvas,
+    arguments:['-root','/root','-zip','/wine.zip','-nosound','-resolution','1024x900','-w','/home/username/game','/opt/wine/bin/wine','SpaceInvaders_p.exe'],
+    print(){},printErr(){},
+    boxedwineHost:{output(){},exit(){}},
+    boxedwinePresentSoftwareFrame(w,h,buf,state){
+      if(buf){if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+        const c=canvas.getContext('2d');c.putImageData(new ImageData(new Uint8ClampedArray(buf),w,h),0,0);
+        window.frames_n=(window.frames_n||0)+1;
+        if(!shown){const d=c.getImageData(745,450,1,1).data;if(d[1]>200&&d[0]<60){shown=true;$('load').remove();canvas.focus();}}}
+      if(state)Atomics.store(state,0,0);},
+    preRun:[()=>{const FS=Module.FS,f='/root/home/username/.wine/drive_c/windows/Fonts';
+      FS.writeFile('/wine.zip',wine);FS.mkdirTree('/root/home/username/game');FS.mkdirTree(f);
+      for(const[n,b]of files)FS.writeFile('/root/home/username/game/'+n,b);
+      for(const[v,b]of fonts)FS.writeFile(f+'/LiberationSansNarrow-'+v+'.ttf',b);}]};
+  const s=document.createElement('script');s.src='boxedwine.js';document.body.appendChild(s);
+})().catch(e=>$('load').textContent='Could not load: '+e.message);
+</script></body></html>
