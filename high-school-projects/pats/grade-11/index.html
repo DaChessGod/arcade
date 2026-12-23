@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Chess Management Made Easy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:JPNarrow;src:url(fonts/LiberationSansNarrow-Regular.ttf)}
+@font-face{font-family:JPNarrow;font-weight:bold;src:url(fonts/LiberationSansNarrow-Bold.ttf)}
+@font-face{font-family:Kalam;font-weight:bold;src:url(fonts/kalam-latin-700-normal.woff2)}
+body{margin:0;background:#3a6ea5;font:14px system-ui,sans-serif;color:#fff;text-align:center}
+p{margin:6px 8px}a{color:#fff}code{background:#0003;padding:0 4px;border-radius:3px}
+#fit{margin:8px auto;position:relative}
+#stage{width:715px;height:490px;transform-origin:0 0;position:absolute;left:0;top:0;text-align:left;color:#000}
+#stage>.form{position:absolute;left:2px;top:2px}
+.form{background:#f0f0f0;border:1px solid #777;box-shadow:0 6px 24px #0006;width:max-content}
+.bar{height:30px;line-height:30px;background:#fff;font:12px "Segoe UI",sans-serif;color:#000;padding-left:10px;display:flex;justify-content:space-between;white-space:nowrap}
+.bar b{width:40px;text-align:center;cursor:pointer;font-weight:normal}.bar b:hover{background:#e81123;color:#fff}
+#stage>.form>.bar b{visibility:hidden}
+.client{position:relative;overflow:hidden}
+.c:not(.form){position:absolute;box-sizing:border-box;margin:0;padding:0}
+.image,.label{z-index:1}.pages,.sheet,.panel,.button,.bitbtn,.edit,.date,.memo,.rich,.radio,.static{z-index:2}
+.pages,.sheet{overflow:hidden}
+.image{overflow:hidden}.image img{display:block}.image.stretch img{width:100%;height:100%}
+.image.proportional img{object-fit:contain;object-position:left top}
+.label{white-space:pre;line-height:1.2}
+.static{line-height:1.15;overflow:hidden;white-space:normal}
+.panel>.cap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.button,.bitbtn{display:flex;align-items:center;justify-content:center;gap:4px;background:#e1e1e1;border:1px solid #adadad;color:#000;line-height:1.1;overflow:hidden}
+.button:hover,.bitbtn:hover{background:#e5f1fb;border-color:#0078d7}
+button{cursor:pointer;font:inherit}
+img[hidden]{display:none!important}
+.bitbtn>span{white-space:nowrap}.bitbtn.wrap>span{white-space:normal}.legend{line-height:1.2;white-space:nowrap}
+.bitbtn .glyph{pointer-events:none;flex:none}
+.blGlyphTop{flex-direction:column;gap:0}.blGlyphBottom{flex-direction:column-reverse}.blGlyphRight{flex-direction:row-reverse}
+.flush{justify-content:flex-start}
+.c input:not([type=radio]){box-sizing:border-box;width:100%;height:100%;font:inherit;color:inherit;border:1px solid #7a7a7a;padding:0 3px;background:#fff}
+textarea.memo{resize:none;font:inherit;border:1px solid #7a7a7a}
+.rich{background:#fff;border:1px solid #7a7a7a;overflow-y:auto;padding:0 2px}.line{white-space:pre-wrap;line-height:1.25}
+.radio{border:1px solid #ccc;background:#fff;color:#000;padding:0 8px}.radio label{display:block;line-height:1.3;cursor:pointer}
+.off{pointer-events:none}.off.rich{pointer-events:auto}
+.veil{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center}
+.dlg{width:380px;text-align:center}.dlg p{margin:18px;font-size:14px}.dlg .btn{margin:0 8px 14px;width:90px;height:28px}
+#err{color:#ffd0d0}
+.combo select,.spin input{box-sizing:border-box;width:100%;height:100%;font:inherit}.combo select{background:#fff;color:#000}
+.grid{background:#fff;color:#000;overflow:auto;border:1px solid #7a7a7a;font:12px "Segoe UI",Tahoma,sans-serif;z-index:2}
+.grid table{border-collapse:collapse;white-space:nowrap}.grid th,.grid td{border:1px solid #c8c8c8;padding:1px 6px;text-align:left}.grid th{background:#f0f0f0;font-weight:normal;position:sticky;top:0}.grid tr.cur td{background:#0078d7;color:#fff}
+.scroll{overflow:auto;z-index:2}.check label{display:flex;gap:4px}.list{background:#fff;overflow:auto;border:1px solid #7a7a7a}.list .sel{background:#0078d7;color:#fff}
+.radio{display:flex;flex-direction:column;justify-content:space-evenly;overflow:hidden}.radio label{line-height:1.05;white-space:nowrap}.radio input{margin:0 4px 0 0;vertical-align:middle}
+.radio.cols{display:grid;grid-template-columns:repeat(var(--cols),1fr);align-content:start}.radio.cols .legend{grid-column:1/-1}
+.centre img{margin:auto}.image.centre{display:flex;align-items:center;justify-content:center}.image.proportional.centre img{object-position:center}
+.label.tlCenter{display:flex;flex-direction:column;justify-content:center}
+.veil.top{z-index:40}.dlg p{white-space:pre-wrap}.dlg .ask{display:block;margin:-6px auto 14px;width:300px;height:24px}
+</style></head><body>
+<div id="fit"><div id="stage">Loading...</div></div>
+<p>Devon's grade 11 PAT: the original Delphi code, recompiled for the browser.</p>
+<p>Made-up demo logins: <code>PawnStar</code> / <code>knight123</code> (player), <code>Thandi</code> / <code>rook123</code> (organiser), <code>Sam</code> / <code>bishop123</code> (admin), <code>Boss</code> / <code>queen123</code> (owner). Anything you type is saved only in this browser.</p>
+<p><a href="#" onclick="FS.wipe();return false">Reset demo data</a> &middot; <a href="../">Back</a></p>
+<p id="err"></p>
+<script>
+const fit=()=>{const s=Math.min(1,(innerWidth-16)/715,Math.max(.6,(innerHeight-20)/490)),$=i=>document.getElementById(i);$('stage').style.transform='scale('+s+')';$('fit').style.width=715*s+'px';$('fit').style.height=490*s+'px';};
+addEventListener('resize',fit);fit();
+</script>
+<script src="data.js"></script>
+<script src="vcl.js"></script>
+<script src="db.js"></script>
+<script src="game.js"></script>
+<script>
+(async()=>{
+  try{
+    window.IMAGES=await (await fetch('images.json')).json();
+    Object.entries(DISK.pictures).forEach(([k,v])=>{IMAGES[k]=IMAGES[k+'#t']=v;});
+    await Promise.all(Object.values(IMAGES).map(src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=src;})));
+    const stage=document.getElementById('stage');stage.textContent='';
+    rtl.run();
+    stage.appendChild(MAIN.H.el);MAIN.OnActivate(MAIN);
+    window.ready=true;
+  }catch(e){document.getElementById('err').textContent='Could not load: '+(e.fMessage||e.message||e);console.error(e);}
+})();
+</script></body></html>
