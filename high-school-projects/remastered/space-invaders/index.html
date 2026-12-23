@@ -211,6 +211,7 @@ function draw(){
   if(G.screen==='difficulty'){
     g.drawImage(img.image1,4,2,494,510);
     text('Easy',244,211,37,'#000',{style:'italic'});text('Medium',245,278,37,'#000');g.fillRect(180,296,130,3);text('Hard',248,346,37,'#000',{font:'narrow'});
+    return;
   }
   g.drawImage(img.img2,4,-26,494,600);
   for(const a of G.aliens)if(a.hp>0)fit(img['invader'+a.hp],a.x,a.y,a.w,a.h);
