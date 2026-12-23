@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Jansen Pacman Remastered</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:JPNarrow;src:url(fonts/LiberationSansNarrow-Regular.ttf)}
+@font-face{font-family:JPNarrow;font-weight:bold;src:url(fonts/LiberationSansNarrow-Bold.ttf)}
+body{margin:0;background:#3a6ea5;font:14px system-ui,sans-serif;color:#fff;text-align:center}
+#wrap{margin:8px auto}
+canvas{display:block;margin:0 auto;width:min(839px,calc(100vw - 16px),calc((100vh - 60px)*839/751));outline:none}
+p{margin:6px}a{color:#fff}
+</style></head><body>
+<div id="wrap"><canvas id="c" width="839" height="751" tabindex="0"></canvas></div>
+<p>Remastered. Move with W A S D. Desktop only. <a href="../">Back</a></p>
+<script>
+const W=674,H=745,S=28;                       // maze size and sprite size
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const EGGS=[[203,679],[217,323],[429,252],[217,254],[428,181],[146,254],[608,679],[217,466],[428,323],[466,679],[608,466],[38,679],[428,608],[217,608],[38,466],[608,182],[286,39],[499,323],[40,182],[217,181],[358,39],[38,41],[286,113],[608,39],[430,466],[358,394],[358,113],[286,394]];
+const DIRS={r:[1,0],l:[-1,0],u:[0,-1],d:[0,1]},BACK={r:'l',l:'r',u:'d',d:'u'};
+const TUNNEL=[319,355];
+const img={};
+function load(n){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{img[n]=i;ok()};i.onerror=()=>no(new Error(n));i.src='img/'+n+'.png';});}
+
+// ---- where a 28x28 sprite may stand: every pixel under it must be floor ----
+const open=new Uint8Array(W*H);
+function buildMask(){
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img.maze,0,0);
+  const d=x.getImageData(0,0,W,H).data,sum=new Int32Array((W+1)*(H+1));
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const p=(y*W+i)*4,floor=d[p]>200&&d[p+1]>200&&d[p+2]<80?1:0;
+    sum[(y+1)*(W+1)+i+1]=floor+sum[y*(W+1)+i+1]+sum[(y+1)*(W+1)+i]-sum[y*(W+1)+i];}
+  const area=(x0,y0,x1,y1)=>sum[y1*(W+1)+x1]-sum[y0*(W+1)+x1]-sum[y1*(W+1)+x0]+sum[y0*(W+1)+x0];
+  for(let y=0;y+S<=H;y++)for(let i=0;i+S<=W;i++)open[y*W+i]=area(i,y,i+S,y+S)===S*S?1:0;
+}
+const inTunnel=y=>y>=TUNNEL[0]&&y+S<=TUNNEL[1];
+// x runs from -S to W; off the sides only exists in the tunnel row, and wraps round
+function step(o,dir){
+  let x=o.x+DIRS[dir][0],y=o.y+DIRS[dir][1];
+  if(inTunnel(y)){ if(x<-S/2)x+=W; else if(x>W-S/2)x-=W;
+    if(x<0||x>W-S)return{x,y}; }
+  else if(x<0||x>W-S||y<0)return null;
+  return open[y*W+x]?{x,y}:null;
+}
+
+// ---- shortest routes, for the ghosts ----
+const cell=(x,y)=>y*W+((x%W)+W)%W;
+const walk=(x,y)=>(inTunnel(y)&&(x<0||x>W-S))||!!open[y*W+x];
+function snap(tx,ty){
+  tx=Math.max(0,Math.min(W-S,Math.round(tx)));ty=Math.max(0,Math.min(H-S,Math.round(ty)));
+  for(let r=0;r<200;r+=2)for(let dy=-r;dy<=r;dy+=2)for(let dx=-r;dx<=r;dx+=2){
+    const x=tx+dx,y=ty+dy;if(x>=0&&y>=0&&x<=W-S&&y<=H-S&&open[y*W+x])return{x,y};}
+  return{x:38,y:39};
+}
+const queue=new Int32Array(W*H);
+function distances(to,dist){
+  dist.fill(-1);let head=0,tail=0;const start=cell(to.x,to.y);dist[start]=0;queue[tail++]=start;
+  while(head<tail){const c=queue[head++],x=c%W,y=(c-x)/W;
+    for(const k in DIRS){let nx=x+DIRS[k][0];const ny=y+DIRS[k][1];
+      if(ny<0||ny>H-S)continue;
+      if(nx<0||nx>=W){if(!inTunnel(ny))continue;nx=(nx+W)%W;}
+      const n=ny*W+nx;if(dist[n]>=0||!walk(nx,ny))continue;dist[n]=dist[c]+1;queue[tail++]=n;}}
+}
+
+// ---- state ----
+const PLAYER={x:321,y:537};
+const GHOSTS=[
+  {name:'r',x:501,y:109,wait:0,pic:'rghost'},     // hunter: goes straight for you
+  {name:'p',x:501,y:466,wait:2,pic:'pghost'},     // ambusher: aims ahead of you
+  {name:'a',x:147,y:466,wait:4,pic:'aghost'},     // flanker: comes from the other side of the red one
+  {name:'o',x:146,y:109,wait:6,pic:'oghost'}      // shy one: charges from far, backs off up close
+];
+let G;
+function newGame(){
+  G={state:'ready',eggs:EGGS.map(e=>({x:e[0],y:e[1],on:true})),points:0,lives:3,time:150,elapsed:0,pause:0,frame:1,ft:0,newBest:false};
+  place();
+}
+function place(){
+  G.p={x:PLAYER.x,y:PLAYER.y,face:'r',dir:null,want:null,acc:0};
+  G.g=GHOSTS.map(s=>({...s,dir:s.y<300?'u':'d',acc:0,think:0,dist:new Int32Array(W*H),has:false}));
+  G.clock=0;
+}
+let best=null;try{best=+localStorage.getItem('jpBest')||null}catch(e){}
+const held=new Set(),KEY={w:'u',a:'l',s:'d',d:'r'};
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(KEY[k]){held.add(k);G.p.want=KEY[k];e.preventDefault();}
+  if((e.key==='Enter'||e.key===' ')){e.preventDefault();press();}
+});
+addEventListener('keyup',e=>{held.delete(e.key.toLowerCase());});
+addEventListener('blur',()=>held.clear());
+function press(){if(G.state==='ready')G.state='play';else if(G.state==='won'||G.state==='lost'){newGame();}}
+const BEGIN=[676,284,159,105],AGAIN=[245,437,185,48];
+const inside=(x,y,b)=>x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3];
+cv.addEventListener('mousedown',e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*839/r.width,y=(e.clientY-r.top)*751/r.height;
+  if(G.state==='ready'&&inside(x,y,BEGIN))G.state='play';
+  else if((G.state==='won'||G.state==='lost')&&inside(x,y,AGAIN))newGame();
+});
+
+// ---- update ----
+const gap=(a,b)=>{let dx=Math.abs(a.x-b.x);if(inTunnel(a.y)&&inTunnel(b.y))dx=Math.min(dx,W-dx);return Math.max(dx,Math.abs(a.y-b.y));};
+function movePlayer(dt){
+  const p=G.p;
+  if(!held.size){p.dir=null;p.want=null;p.acc=0;return;}
+  if(!p.want)p.want=KEY[[...held].pop()];
+  p.acc+=140*dt;
+  while(p.acc>=1){p.acc--;
+    let n=step(p,p.want);
+    if(n)p.dir=p.want; else if(p.dir)n=step(p,p.dir);     // keep going until the turn opens up
+    if(!n)break;
+    p.x=n.x;p.y=n.y;p.face=p.dir;
+    for(const e of G.eggs)if(e.on&&Math.abs(e.x-p.x)<S-4&&Math.abs(e.y-p.y)<S-4){e.on=false;G.points+=50;}
+  }
+  G.ft+=dt;if(G.ft>.08){G.ft=0;G.frame=G.frame%8+1;}
+}
+function target(gh){
+  const p=G.p,d=DIRS[p.face];
+  if(G.clock%24<6){ const s=GHOSTS.find(s=>s.name===gh.name);return{x:s.x,y:s.y}; }   // now and then they back off
+  if(gh.name==='p')return{x:p.x+d[0]*110,y:p.y+d[1]*110};
+  if(gh.name==='a'){const red=G.g[0];return{x:2*(p.x+d[0]*60)-red.x,y:2*(p.y+d[1]*60)-red.y};}
+  if(gh.name==='o'&&Math.hypot(gh.x-p.x,gh.y-p.y)<170)return{x:146,y:109};
+  return{x:p.x,y:p.y};
+}
+function moveGhost(gh,dt){
+  if(G.clock<gh.wait)return;
+  gh.think-=dt;
+  if(gh.think<=0){
+    let t=snap(...Object.values(target(gh)));
+    if(gap(gh,t)<6)t=snap(G.p.x,G.p.y);
+    distances(t,gh.dist);gh.has=true;gh.think=.2;
+  }
+  gh.acc+=(108+Math.min(12,G.clock/10))*dt;
+  while(gh.acc>=1){gh.acc--;
+    let pick=null,score=1e9;
+    for(const k in DIRS){const n=step(gh,k);if(!n)continue;
+      let v=gh.dist[cell(n.x,n.y)];if(v<0)v=1e8;
+      v+=k===gh.dir?-.5:(k===BACK[gh.dir]?2.5:0);
+      if(v<score){score=v;pick={k,n};}}
+    if(!pick)break;
+    gh.dir=pick.k;gh.x=pick.n.x;gh.y=pick.n.y;
+  }
+}
+function end(won){
+  G.state=won?'won':'lost';held.clear();
+  if(won&&(best===null||G.elapsed<best)){best=G.elapsed;G.newBest=true;try{localStorage.setItem('jpBest',best)}catch(e){}}
+}
+function update(dt){
+  if(G.state!=='play')return;
+  G.elapsed+=dt;G.time=Math.max(0,150-Math.floor(G.elapsed));
+  if(G.time===0)return end(false);
+  if(G.pause>0){G.pause-=dt;return;}
+  G.clock+=dt;
+  movePlayer(dt);
+  for(const gh of G.g)moveGhost(gh,dt);
+  if(G.eggs.every(e=>!e.on))return end(true);
+  if(G.g.some(gh=>gap(gh,G.p)<S-7)){
+    if(--G.lives<=0)return end(false);
+    place();held.clear();G.pause=1.2;
+  }
+}
+
+// ---- drawing ----
+function text(t,x,y,size,{font='JPNarrow',colour='#000',align='center'}={}){
+  g.font='bold '+size+'px '+(font==='Arial'?'Arial,sans-serif':'JPNarrow,"Arial Narrow",sans-serif');
+  g.fillStyle=colour;g.textAlign=align;g.textBaseline='middle';g.fillText(t,x,y);
+}
+function button(b,label,size){g.fillStyle='#0078d7';g.fillRect(...b);g.fillStyle='#e1e1e1';g.fillRect(b[0]+2,b[1]+2,b[2]-4,b[3]-4);text(label,b[0]+b[2]/2,b[1]+b[3]/2+2,size);}
+const secs=s=>s.toFixed(1)+' s';
+function sprite(n,x,y){
+  g.drawImage(img[n],x,y-2);
+  if(x<0)g.drawImage(img[n],x+W,y-2); else if(x>W-S)g.drawImage(img[n],x-W,y-2);
+}
+function draw(){
+  g.fillStyle='#f0f0f0';g.fillRect(0,0,839,751);
+  g.drawImage(img.side,674,0);
+  g.drawImage(img.maze,0,-2);
+  g.save();g.beginPath();g.rect(0,0,W,751);g.clip();
+  for(const e of G.eggs)if(e.on)sprite('food',e.x,e.y);
+  for(const gh of G.g)sprite(gh.pic+gh.dir,gh.x,gh.y);
+  if(G.pause<=0||Math.floor(G.pause*8)%2)sprite('frame'+G.frame+G.p.face,G.p.x,G.p.y);
+  g.restore();
+  // sidebar
+  g.fillStyle='#f0f0f0';
+  g.fillRect(679,6,156,80);g.fillRect(681,88,150,37);g.fillRect(674+2,284,161,106);g.fillRect(690,394,125,72);g.fillRect(678,592,159,118);
+  text('Time:'+G.time,682,24,27,{font:'Arial',align:'left'});text('(Seconds)',682,55,27,{font:'Arial',align:'left'});
+  g.fillStyle='#bcbcbc';g.fillRect(681,88,150,37);g.fillStyle='#e6e6e6';g.fillRect(682,89,148,35);
+  g.fillStyle=G.time<=20?'#da2626':G.time<=80?'#dacb26':'#06b025';g.fillRect(682,89,148*G.time/150,35);
+  if(G.state==='ready')button(BEGIN,'Begin',64);
+  else{g.fillStyle='#ccc';g.fillRect(...BEGIN);text('Begin',755,339,64,{colour:'#838383'});}
+  text('Punte:',751,412,32,{font:'Arial',colour:'#0f0'});text(G.points,751,449,32,{font:'Arial',colour:'#0f0'});
+  text('Lewens:',755,612,22);
+  for(let i=0;i<G.lives;i++)g.drawImage(img.frame1r,712+i*30,628);
+  text('Beste tyd:',755,676,22);text(best===null?'-':secs(best),755,700,22);
+  if(G.state==='won'||G.state==='lost'){
+    const won=G.state==='won';
+    g.fillStyle=won?'#0f0':'#f00';g.fillRect(244,255,187,231);
+    text(won?'You win':'Jy Verloor',337,279,35,{font:'Arial'});
+    g.drawImage(img.rghostd,271,303,133,133);
+    button(AGAIN,'Speel weer',37);
+    if(won){g.fillStyle='#000c';g.fillRect(244,490,187,30);text((G.newBest?'Nuwe rekord: ':'Tyd: ')+secs(G.elapsed),337,506,20,{colour:'#fff'});}
+  }
+}
+
+const names=['maze','side','food'];
+for(const d of 'udlr'){for(const c of 'ropa')names.push(c+'ghost'+d);for(let i=1;i<=8;i++)names.push('frame'+i+d);}
+Promise.all([...names.map(load),document.fonts.load('bold 20px JPNarrow')]).then(()=>{
+  buildMask();newGame();cv.focus();
+  let last=null,owed=0;
+  requestAnimationFrame(function frame(now){
+    if(last!==null)owed=Math.min(owed+(now-last)/1000,.25);last=now;
+    while(owed>=1/60){owed-=1/60;update(1/60);}
+    draw();requestAnimationFrame(frame);
+  });
+}).catch(e=>document.body.append('Could not load: '+e.message));
+</script></body></html>

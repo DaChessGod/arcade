@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Space Invaders Remastered</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:JPNarrow;src:url(fonts/LiberationSansNarrow-Regular.ttf)}
+@font-face{font-family:JPNarrow;font-weight:bold;src:url(fonts/LiberationSansNarrow-Bold.ttf)}
+body{margin:0;background:#3a6ea5;font:14px system-ui,sans-serif;color:#fff;text-align:center}
+canvas{display:block;margin:8px auto 0;width:min(753px,calc(100vw - 16px),calc((100vh - 70px)*502/515));outline:none;cursor:pointer}
+p{margin:6px}a{color:#fff}
+</style></head><body>
+<canvas id="c" width="502" height="515" tabindex="0"></canvas>
+<p>Remastered. A and D to move, hold the mouse to shoot, M to mute. Desktop only. <a href="../">Back</a></p>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const rnd=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(rnd(a,b+1));
+const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+const img={};
+const NAMES=['imgwc','image1','img2','imgplayer','invader1','invader2','invader3','heart','lazer','alienlazer','boss','bossbothbroken','bossleftbroken','bossrightbroken','normal','quick','tank'];
+for(let i=1;i<=16;i++)NAMES.push('ex'+i);
+const load=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{img[n]=i;ok()};i.onerror=()=>no(new Error(n));i.src='img/'+n+'.png';});
+
+// ---- sound: the shooting sound from the project folder ----
+let muted=false,audio,shot;
+fetch('img/shootsound.wav').then(r=>r.arrayBuffer()).then(async b=>{audio=new AudioContext();shot=await audio.decodeAudioData(b);}).catch(()=>{});
+function bang(){
+  if(muted||!shot)return;
+  audio.resume();const s=audio.createBufferSource(),v=audio.createGain();v.gain.value=.25;s.buffer=shot;s.connect(v).connect(audio.destination);s.start(0,0,.5);
+}
+
+// ---- difficulty: rows as the original comments planned them ----
+const MODES={
+  easy:  {rows:2,shoot:1.3,drop:64,health:[50,35,15],pow:8},
+  medium:{rows:4,shoot:1.2,drop:74,health:[35,40,25],pow:10},
+  hard:  {rows:6,shoot:1.1,drop:90,health:[10,35,55],pow:12}
+};
+let high=0;try{high=+localStorage.getItem('siHigh')||0}catch(e){}
+let G={screen:'menu'};
+const speed=()=>1+.15*(G.level-1);
+
+function newRun(mode){G={screen:'game',mode,level:1,score:0,lives:3};newLevel();}
+function newLevel(){
+  const m=MODES[G.mode];
+  Object.assign(G,{screen:'game',px:228,shots:[],bombs:[],aliens:[],goons:[],powers:[],fx:[],boss:null,laser:null,
+    rapid:0,double:0,shield:0,safe:0,cool:0,alienT:m.shoot,powT:rnd(5,m.pow),dirs:[],msg:'Level '+G.level,msgT:1.6,end:null});
+  for(let r=0;r<m.rows;r++){
+    G.dirs[r]=1;
+    for(let c=0;c<8;c++){const n=int(1,100),hp=n<=m.health[0]?1:n<=m.health[0]+m.health[1]?2:3;
+      G.aliens.push({r,c,hp,x:45+43*c,y:82+35*r,w:40,h:30});}
+  }
+}
+const PARTS={   // hit boxes, relative to the boss, as laid out in the original form
+  main:[[135,110,60,26],[153,134,25,7],[17,52,294,41],[99,0,132,53],[0,92,329,20]],
+  left:[[35,110,57,23],[52,132,22,19]],right:[[235,110,57,23],[254,132,22,19]]};
+function startBoss(){
+  const hp=60+20*(G.level-1);
+  G.boss={x:93,y:130,dx:1,dy:-1,w:329,h:151,hp,max:hp,left:33,right:33,goonT:3,attackT:3.5,turn:0,dying:0,lshow:0,rshow:0};
+  G.msg='DOGCATINATOR';G.msgT=1.6;G.bombs=[];
+}
+
+// ---- input ----
+const keys=new Set();let firing=false,mouse={x:0,y:0};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='m')muted=!muted;keys.add(k);});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>{keys.clear();firing=false;});
+addEventListener('mouseup',()=>firing=false);
+const box=(x,y,w,h)=>mouse.x>=x&&mouse.x<x+w&&mouse.y>=y&&mouse.y<y+h;
+const point=e=>{const r=cv.getBoundingClientRect();mouse={x:(e.clientX-r.left)*502/r.width,y:(e.clientY-r.top)*515/r.height};};
+cv.addEventListener('mousemove',point);
+cv.addEventListener('mousedown',e=>{
+  point(e);cv.focus();audio&&audio.resume();if(e.button)return;e.preventDefault();
+  if(G.screen==='menu'){if(box(156,427,182,80))G={screen:'difficulty'};}
+  else if(G.screen==='difficulty'){
+    if(box(106,178,278,60))newRun('easy');else if(box(107,250,277,60))newRun('medium');else if(box(109,319,279,60))newRun('hard');
+  }else if(G.screen==='game'){
+    if(G.end){if(box(172,292,160,60)){if(G.end==='won'){G.level++;G.lives=Math.min(3,G.lives+1);newLevel();}else G={screen:'difficulty'};}}
+    else firing=true;
+  }
+});
+
+// ---- update ----
+function save(){if(G.score>high){high=G.score;try{localStorage.setItem('siHigh',high)}catch(e){}}}
+function add(n){G.score+=n;save();}
+function finish(result){G.end=result;firing=false;save();}
+function damage(){
+  if(G.safe>0||G.end)return;
+  if(G.shield>0){G.shield=0;G.safe=1;return;}
+  G.safe=1.2;if(--G.lives<=0)finish('lost');
+}
+const ship=()=>[{x:G.px,y:473,w:62,h:39},{x:G.px+24,y:448,w:15,h:27}];
+const POW=['heart','rapid','shield','double'];
+function take(p){
+  p.gone=true;
+  if(p.kind==='heart'){if(G.lives<3)G.lives++;else add(100);}
+  else if(p.kind==='rapid')G.rapid=8;else if(p.kind==='double')G.double=8;else G.shield=10;
+}
+function bomb(x,y,vx,vy,goon){G.bombs.push({x,y,w:goon?14:20,h:30,vx,vy});}
+function update(dt){
+  if(G.screen!=='game'||G.end)return;
+  const m=MODES[G.mode];
+  G.msgT-=dt;for(const k of['rapid','double','shield','safe'])G[k]=Math.max(0,G[k]-dt);
+  if(keys.has('a'))G.px-=230*dt;if(keys.has('d'))G.px+=230*dt;
+  G.px=Math.max(5,Math.min(433,G.px));
+  G.cool-=dt;
+  if(firing&&G.cool<=0){
+    G.cool=G.rapid?.22:.55;bang();
+    for(const o of G.double?[-13,13]:[0])G.shots.push({x:G.px+21+o,y:420,w:20,h:30});
+  }
+  for(const s of G.shots){s.y-=256*dt;if(s.y<40)s.gone=true;}
+  for(const b of G.bombs){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y>530||b.x<-30||b.x>530)b.gone=true;}
+  // shooting their shots out of the air
+  for(const b of G.bombs)for(const s of G.shots)if(!b.gone&&!s.gone&&hit(b,s))b.gone=s.gone=true;
+  for(const b of G.bombs)if(!b.gone&&ship().some(p=>hit(p,b))){b.gone=true;damage();}
+  // power-ups fall; catch them or click them
+  G.powT-=dt;
+  if(G.powT<=0){G.powT=m.pow+rnd(0,4);G.powers.push({kind:POW[int(0,3)],x:rnd(40,430),y:90,w:30,h:30});}
+  for(const p of G.powers){p.y+=90*dt;if(p.y>515)p.gone=true;
+    if(!p.gone&&(ship().some(s=>hit(s,p))||(firing&&box(p.x,p.y,p.w,p.h))))take(p);}
+  if(G.boss)updateBoss(dt);else updateAliens(dt);
+  for(const f of G.fx)f.t+=dt;
+  for(const k of['shots','bombs','powers','goons'])G[k]=G[k].filter(o=>!o.gone);
+  G.fx=G.fx.filter(f=>f.t<.8);
+}
+function updateAliens(dt){
+  const m=MODES[G.mode],live=G.aliens.filter(a=>a.hp>0);
+  const bottom=Math.max(...live.map(a=>a.r));
+  let drop=false;
+  // each row bounces on its own; only the bottom row makes everyone step down
+  G.dirs.forEach((d,r)=>{
+    const row=live.filter(a=>a.r===r);if(!row.length)return;
+    if(Math.min(...row.map(a=>a.x))<10&&d<0){G.dirs[r]=1;if(r===bottom)drop=true;}
+    if(Math.max(...row.map(a=>a.x))>445&&d>0){G.dirs[r]=-1;if(r===bottom)drop=true;}
+  });
+  for(const a of live){
+    a.x+=G.dirs[a.r]*32*speed()*dt;if(drop)a.y+=20;
+    for(const s of G.shots)if(!s.gone&&a.hp>0&&hit(s,a)){
+      s.gone=true;a.hp--;add(a.hp?50:100);if(!a.hp)G.fx.push({x:a.x,y:a.y,s:40,t:0});}
+    if(a.hp>0&&a.y+a.h>=448)finish('lost');
+  }
+  G.alienT-=dt;
+  if(G.alienT<=0){
+    G.alienT=m.shoot/speed();
+    const col=live[int(0,live.length-1)];
+    if(col){const low=live.filter(a=>a.c===col.c).sort((a,b)=>b.y-a.y)[0];bomb(low.x+13,low.y+17,0,m.drop*speed());}
+  }
+  if(!G.aliens.some(a=>a.hp>0))startBoss();
+}
+const boxes=(b,list)=>list.map(([x,y,w,h])=>({x:b.x+x,y:b.y+y,w,h}));
+function updateBoss(dt){
+  const b=G.boss,m=MODES[G.mode];
+  if(b.dying){
+    b.dying+=dt;
+    if(Math.random()<dt*12)G.fx.push({x:b.x+rnd(0,270),y:b.y+rnd(0,100),s:70,t:0});
+    if(b.dying>2){add(1000);finish('won');}
+    return;
+  }
+  if(b.x<20)b.dx=1;if(b.x>155)b.dx=-1;if(b.y<130)b.dy=1;if(b.y>200)b.dy=-1;
+  b.x+=b.dx*32*speed()*dt;b.y+=b.dy*8*speed()*dt;
+  b.lshow-=dt;b.rshow-=dt;
+  for(const s of G.shots){
+    if(s.gone)continue;
+    for(const side of['left','right'])if(!s.gone&&b[side]>0&&boxes(b,PARTS[side]).some(p=>hit(s,p))){
+      s.gone=true;b[side]=Math.max(0,b[side]-3);add(50);b[side[0]+'show']=2;
+      if(!b[side])G.fx.push({x:b.x+(side==='left'?30:230),y:b.y+80,s:70,t:0});
+    }
+    if(!s.gone&&boxes(b,PARTS.main).some(p=>hit(s,p))){s.gone=true;b.hp--;add(20);if(b.hp<=0){b.dying=.01;G.laser=null;G.bombs=[];G.goons=[];return;}}
+  }
+  // minions
+  b.goonT-=dt;
+  if(b.goonT<=0){
+    b.goonT=3/speed();
+    if(G.goons.length<5){
+      const [kind,w,h,hp,v,every]=[['normal',40,30,3,38,4.5],['tank',50,20,5,25,6],['quick',35,35,2,51,3]][int(0,2)];
+      G.goons.push({kind,w,h,hp,v:v*speed(),every,cool:every,x:b.x+b.w/2,y:b.y+20,dx:Math.random()<.5?-1:1,dy:Math.random()<.5?-1:1});
+    }
+  }
+  for(const o of G.goons){
+    if(o.x<10)o.dx=1;if(o.x>400)o.dx=-1;if(o.y<120)o.dy=1;if(o.y>330)o.dy=-1;
+    o.x+=o.dx*o.v*dt;o.y+=o.dy*o.v*dt;
+    o.cool-=dt;if(o.cool<=0){o.cool=o.every;bomb(o.x+o.w/2-7,o.y+15,0,m.drop,true);}
+    for(const s of G.shots)if(!s.gone&&!o.gone&&hit(s,o)){s.gone=true;if(--o.hp<=0){o.gone=true;add(150);G.fx.push({x:o.x,y:o.y,s:40,t:0});}else add(50);}
+  }
+  // boss attacks: a fan, an aimed burst, then a laser you get warned about
+  b.attackT-=dt;
+  if(b.attackT<=0&&!G.laser){
+    b.attackT=4.5/speed();
+    const guns=(b.left>0)+(b.right>0),mx=b.x+b.w/2-10,my=b.y+b.h-25,kind=b.turn++%3;
+    if(kind===0){const n=1+guns*2;for(let i=-n;i<=n;i+=2)bomb(mx,my,i*22,m.drop*1.2);}
+    else if(kind===1){const tx=G.px+31-10-mx,ty=470-my,len=Math.hypot(tx,ty);
+      for(let i=0;i<3;i++){const v=m.drop*(1.2+.3*i);bomb(mx,my,tx/len*v,ty/len*v);}}
+    else G.laser={x:G.px+31,t:0};
+  }
+  if(G.laser){
+    G.laser.t+=dt;
+    if(G.laser.t>1&&G.laser.t<1.5){const beam={x:G.laser.x-13,y:b.y+b.h-20,w:26,h:515};if(ship().some(p=>hit(p,beam)))damage();}
+    if(G.laser.t>=1.5)G.laser=null;
+  }
+}
+
+// ---- drawing ----
+function text(t,x,y,size,colour,{align='center',font='Arial',style='bold'}={}){
+  g.font=style+' '+size+'px '+(font==='narrow'?'JPNarrow,"Arial Narrow",sans-serif':'Arial,sans-serif');
+  g.fillStyle=colour;g.textAlign=align;g.textBaseline='middle';g.fillText(t,x,y);
+}
+function button(x,y,w,h,label,size){g.fillStyle='#adadad';g.fillRect(x,y,w,h);g.fillStyle='#e1e1e1';g.fillRect(x+1,y+1,w-2,h-2);text(label,x+w/2,y+h/2+2,size,'#000',{font:'narrow'});}
+function fit(im,x,y,w,h){const r=im.width/im.height;g.drawImage(im,x,y,...(r>w/h?[w,w/r]:[h*r,h]));}
+function draw(){
+  g.imageSmoothingEnabled=false;g.fillStyle='#f0f0f0';g.fillRect(0,0,502,515);
+  if(G.screen==='menu'){
+    g.drawImage(img.imgwc,4,2,494,420);g.fillStyle='#808080';g.fillRect(4,422,494,89);button(156,427,182,80,'Play',35);return;
+  }
+  if(G.screen==='difficulty'){
+    g.drawImage(img.image1,4,2,494,510);
+    text('Easy',244,211,37,'#000',{style:'italic'});text('Medium',245,278,37,'#000');g.fillRect(180,296,130,3);text('Hard',248,346,37,'#000',{font:'narrow'});
+  }
+  g.drawImage(img.img2,4,-26,494,600);
+  for(const a of G.aliens)if(a.hp>0)fit(img['invader'+a.hp],a.x,a.y,a.w,a.h);
+  const b=G.boss;
+  if(b){
+    const pic=b.left&&b.right?'boss':!b.left&&!b.right?'bossbothbroken':b.left?'bossrightbroken':'bossleftbroken';
+    if(!b.dying||Math.floor(b.dying*12)%2)fit(img[pic],b.x,b.y,b.w,b.h);
+    for(const [side,show,ox] of[['left',b.lshow,35],['right',b.rshow,235]])if(show>0&&b[side]){
+      g.fillStyle='#e6e6e6';g.fillRect(b.x+ox,b.y+139,57,12);g.fillStyle=b[side]<=8?'#da2626':b[side]<=20?'#dacb26':'#06b025';g.fillRect(b.x+ox+1,b.y+140,55*b[side]/33,10);}
+    for(const o of G.goons)g.drawImage(img[o.kind],o.x,o.y,o.w,o.h);
+  }
+  if(G.laser){
+    const top=b.y+b.h-20,x=G.laser.x;
+    if(G.laser.t<1){if(Math.floor(G.laser.t*10)%2){g.fillStyle='#f005';g.fillRect(x-13,top,26,515);g.fillStyle='#f66';g.fillRect(x-1,top,2,515);}}
+    else{g.fillStyle='#f22c';g.fillRect(x-13,top,26,515);g.fillStyle='#fff';g.fillRect(x-4,top,8,515);}
+  }
+  for(const s of G.shots)g.drawImage(img.lazer,s.x,s.y,s.w,s.h);
+  for(const s of G.bombs)g.drawImage(img.alienlazer,s.x,s.y,s.w,s.h);
+  for(const p of G.powers){
+    if(p.kind==='heart')g.drawImage(img.heart,p.x,p.y,30,30);
+    else{g.fillStyle={rapid:'#fc0',shield:'#3cf',double:'#c6f'}[p.kind];g.beginPath();g.arc(p.x+15,p.y+15,15,0,7);g.fill();
+      text({rapid:'»',shield:'S',double:'x2'}[p.kind],p.x+15,p.y+16,17,'#000');}
+  }
+  if(G.safe<=0||Math.floor(G.safe*10)%2)fit(img.imgplayer,G.px,445,62,67);
+  if(G.shield){g.strokeStyle='#3cf';g.lineWidth=3;g.beginPath();g.arc(G.px+31,478,40,0,7);g.stroke();}
+  for(const f of G.fx)g.drawImage(img['ex'+Math.min(16,1+Math.floor(f.t*20))],f.x,f.y,f.s,f.s);
+  // top bar, laid out like the original
+  g.fillStyle='#585858';g.fillRect(0,0,502,68);
+  text('High Score',68,23,21,'#fff');text(high,68,47,19,'#f00',{font:'narrow'});
+  text('Score:',247,18,27,'#0ff');text(G.score,247,51,19,'#ff0');
+  text('Level '+G.level,328,19,13,'#ff0');
+  text('Lives:',420,12,24,'#f00',{font:'narrow'});
+  for(let i=0;i<G.lives;i++)g.drawImage(img.heart,362+40*i,26,40,40);
+  if(!b)text('Aliens: '+G.aliens.filter(a=>a.hp>0).length,328,40,12,'#fff');
+  if(b){
+    text('DOGCATINATOR',253,80,21,'#f00');
+    g.fillStyle='#e6e6e6';g.fillRect(56,91,394,24);const f=Math.max(0,b.hp/b.max);
+    g.fillStyle=f<=.2?'#da2626':f<=.6?'#dacb26':'#06b025';g.fillRect(57,92,392*f,22);
+  }
+  const on=['rapid','double','shield'].filter(k=>G[k]>0).map(k=>({rapid:'Rapid fire',double:'Double shot',shield:'Shield'})[k]+' '+Math.ceil(G[k]));
+  if(on.length)text(on.join('   '),251,b?130:74,13,'#fff');
+  if(G.msgT>0&&!b)text(G.msg,251,330,30,'#fff');
+  if(muted)text('muted',480,506,11,'#fff');
+  if(G.end){
+    const won=G.end==='won';
+    g.fillStyle=won?'#080':'#f00';g.fillRect(105,144,297,225);
+    text(won?'You Win!':'You Lost!',253,185,32,'#fff');text('Score :'+G.score,253,250,26,'#0f0');
+    button(172,292,160,60,won?'Next Level':'Play Again',24);
+  }
+}
+Promise.all([...NAMES.map(load),document.fonts.load('bold 20px JPNarrow')]).then(()=>{
+  cv.focus();let last=null,owed=0;
+  requestAnimationFrame(function frame(now){
+    if(last!==null)owed=Math.min(owed+(now-last)/1000,.25);last=now;
+    while(owed>=1/60){owed-=1/60;update(1/60);}
+    draw();requestAnimationFrame(frame);
+  });
+  window.ready=true;
+}).catch(e=>document.body.append('Could not load: '+e.message));
+</script></body></html>
