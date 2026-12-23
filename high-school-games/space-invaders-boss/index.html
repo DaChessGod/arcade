@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Space Invaders BOSS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;background:#3a6ea5;font:14px system-ui,sans-serif;color:#fff;text-align:center}
+#fit{margin:8px auto;position:relative}
+#win{width:468px;transform-origin:0 0;position:relative;text-align:left}
+#bar{height:30px;background:#fff;color:#000;font:12px "Segoe UI",sans-serif;line-height:30px;padding-left:10px}
+#canvas{display:block;cursor:pointer;outline:none}
+#load{position:absolute;inset:0;background:#3a6ea5;display:flex;align-items:center;justify-content:center;font-size:18px}
+p{margin:4px}a{color:#fff}
+</style></head><body>
+<div id="fit"><div id="win"><div id="frame"><div id="bar">Space Invaders BOSS</div><canvas id="canvas" width="468" height="560" tabindex="0"></canvas></div><div id="load">Loading...</div></div></div>
+<p>Devon's original Delphi code, recompiled for the browser. Unfinished: the boss flies around and there is nothing to control.</p>
+<script>
+const fit=()=>{const s=Math.min(1,(innerWidth-16)/468,(innerHeight-44)/590),$=i=>document.getElementById(i);$('win').style.transform='scale('+s+')';$('fit').style.width=468*s+'px';$('fit').style.height=590*s+'px';};
+addEventListener('resize',fit);fit();
+</script>
+<script src="game.js"></script>
+<script src="vcl.js"></script>
+</body></html>
