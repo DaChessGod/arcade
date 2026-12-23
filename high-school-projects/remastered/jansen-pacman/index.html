@@ -10,7 +10,7 @@ canvas{display:block;margin:0 auto;width:min(839px,calc(100vw - 16px),calc((100v
 p{margin:6px}a{color:#fff}
 </style></head><body>
 <div id="wrap"><canvas id="c" width="839" height="751" tabindex="0"></canvas></div>
-<p>Remastered. Move with W A S D. Desktop only. <a href="../">Back</a></p>
+<p>Remastered. Tap W A S D or the arrow keys to steer. Desktop only. <a href="../">Back</a></p>
 <script>
 const W=674,H=745,S=28;                       // maze size and sprite size
 const cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -78,15 +78,13 @@ function place(){
   G.clock=0;
 }
 let best=null;try{best=+localStorage.getItem('jpBest')||null}catch(e){}
-const held=new Set(),KEY={w:'u',a:'l',s:'d',d:'r'};
+const KEY={w:'u',a:'l',s:'d',d:'r',arrowup:'u',arrowleft:'l',arrowdown:'d',arrowright:'r'};
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase();
-  if(KEY[k]){held.add(k);G.p.want=KEY[k];e.preventDefault();}
+  if(KEY[k]){e.preventDefault();if(G.state==='play')G.p.want=KEY[k];}
   if((e.key==='Enter'||e.key===' ')){e.preventDefault();press();}
 });
-addEventListener('keyup',e=>{held.delete(e.key.toLowerCase());});
-addEventListener('blur',()=>held.clear());
 function press(){if(G.state==='ready')G.state='play';else if(G.state==='won'||G.state==='lost'){newGame();}}
 const BEGIN=[676,284,159,105],AGAIN=[245,437,185,48];
 const inside=(x,y,b)=>x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3];
@@ -98,19 +96,46 @@ cv.addEventListener('mousedown',e=>{
 
 // ---- update ----
 const gap=(a,b)=>{let dx=Math.abs(a.x-b.x);if(inTunnel(a.y)&&inTunnel(b.y))dx=Math.min(dx,W-dx);return Math.max(dx,Math.abs(a.y-b.y));};
+const can=(o,d)=>!!step(o,d);
+// walk n pixels from o without hitting anything, or null
+function slide(o,d,n){let q={x:o.x,y:o.y};while(n--){q=step(q,d);if(!q)return null;}return q;}
+// a turn only counts if it leads somewhere, not just into the few spare pixels beside a wall
+const opens=(o,d)=>!!slide(o,d,9);
+// a little forgiveness: if you pressed a turn just too late (or stopped just short), shuffle onto it
+function assist(p,want){
+  const sides=want==='u'||want==='d'?['l','r']:['u','d'];
+  if(p.dir&&can(p,p.dir)){                       // still moving: only look back, ahead comes by itself
+    for(let n=1;n<=12;n++){const q=slide(p,BACK[p.dir],n);if(q&&opens(q,want))return BACK[p.dir];}
+    return null;
+  }
+  for(let n=1;n<=12;n++)for(const d of sides){const q=slide(p,d,n);if(q&&opens(q,want))return d;}
+  return null;
+}
+// drift to the middle of a corridor, so every turn lines up the same way
+function centre(p){
+  const sides=p.dir==='u'||p.dir==='d'?['l','r']:['u','d'];
+  const room=sides.map(d=>{let n=0;while(n<10&&slide(p,d,n+1))n++;return n;});
+  if(room[0]+room[1]>9||Math.abs(room[0]-room[1])<2)return;
+  const q=step(p,sides[room[0]>room[1]?0:1]);if(q){p.x=q.x;p.y=q.y;}
+}
 function movePlayer(dt){
   const p=G.p;
-  if(!held.size){p.dir=null;p.want=null;p.acc=0;return;}
-  if(!p.want)p.want=KEY[[...held].pop()];
-  p.acc+=140*dt;
+  if(!p.want)return;                              // nothing pressed yet
+  p.acc+=150*dt;
   while(p.acc>=1){p.acc--;
-    let n=step(p,p.want);
-    if(n)p.dir=p.want; else if(p.dir)n=step(p,p.dir);     // keep going until the turn opens up
-    if(!n)break;
-    p.x=n.x;p.y=n.y;p.face=p.dir;
+    const straight=p.want===p.dir||(p.dir&&p.want===BACK[p.dir]);
+    let dir=p.want,n=straight||opens(p,dir)?step(p,dir):null;
+    if(!n){
+      const fix=assist(p,p.want);
+      if(fix){dir=fix;n=step(p,fix);}
+      else if(p.dir){dir=p.dir;n=step(p,dir);}    // carry on until the turn opens up
+    }
+    if(!n){p.dir=null;p.acc=0;break;}
+    p.x=n.x;p.y=n.y;
+    if(dir===p.want||dir===p.dir){p.dir=dir;p.face=dir;centre(p);}
     for(const e of G.eggs)if(e.on&&Math.abs(e.x-p.x)<S-4&&Math.abs(e.y-p.y)<S-4){e.on=false;G.points+=50;}
   }
-  G.ft+=dt;if(G.ft>.08){G.ft=0;G.frame=G.frame%8+1;}
+  if(p.dir){G.ft+=dt;if(G.ft>.06){G.ft=0;G.frame=G.frame%8+1;}}
 }
 function target(gh){
   const p=G.p,d=DIRS[p.face];
@@ -140,10 +165,11 @@ function moveGhost(gh,dt){
   }
 }
 function end(won){
-  G.state=won?'won':'lost';held.clear();
+  G.state=won?'won':'lost';
   if(won&&(best===null||G.elapsed<best)){best=G.elapsed;G.newBest=true;try{localStorage.setItem('jpBest',best)}catch(e){}}
 }
 function update(dt){
+  for(const o of [G.p,...G.g]){o.px=o.x;o.py=o.y;}
   if(G.state!=='play')return;
   G.elapsed+=dt;G.time=Math.max(0,150-Math.floor(G.elapsed));
   if(G.time===0)return end(false);
@@ -154,7 +180,7 @@ function update(dt){
   if(G.eggs.every(e=>!e.on))return end(true);
   if(G.g.some(gh=>gap(gh,G.p)<S-7)){
     if(--G.lives<=0)return end(false);
-    place();held.clear();G.pause=1.2;
+    place();G.pause=1.2;
   }
 }
 
@@ -169,14 +195,16 @@ function sprite(n,x,y){
   g.drawImage(img[n],x,y-2);
   if(x<0)g.drawImage(img[n],x+W,y-2); else if(x>W-S)g.drawImage(img[n],x-W,y-2);
 }
+let blend=1;
+const mix=(o,k,pk)=>o[pk]===undefined||Math.abs(o[k]-o[pk])>50?o[k]:o[pk]+(o[k]-o[pk])*blend;
 function draw(){
   g.fillStyle='#f0f0f0';g.fillRect(0,0,839,751);
   g.drawImage(img.side,674,0);
   g.drawImage(img.maze,0,-2);
   g.save();g.beginPath();g.rect(0,0,W,751);g.clip();
   for(const e of G.eggs)if(e.on)sprite('food',e.x,e.y);
-  for(const gh of G.g)sprite(gh.pic+gh.dir,gh.x,gh.y);
-  if(G.pause<=0||Math.floor(G.pause*8)%2)sprite('frame'+G.frame+G.p.face,G.p.x,G.p.y);
+  for(const gh of G.g)sprite(gh.pic+gh.dir,mix(gh,'x','px'),mix(gh,'y','py'));
+  if(G.pause<=0||Math.floor(G.pause*8)%2)sprite('frame'+G.frame+G.p.face,mix(G.p,'x','px'),mix(G.p,'y','py'));
   g.restore();
   // sidebar
   g.fillStyle='#f0f0f0';
@@ -208,7 +236,7 @@ Promise.all([...names.map(load),document.fonts.load('bold 20px JPNarrow')]).then
   requestAnimationFrame(function frame(now){
     if(last!==null)owed=Math.min(owed+(now-last)/1000,.25);last=now;
     while(owed>=1/60){owed-=1/60;update(1/60);}
-    draw();requestAnimationFrame(frame);
+    blend=owed*60;draw();requestAnimationFrame(frame);
   });
 }).catch(e=>document.body.append('Could not load: '+e.message));
 </script></body></html>
